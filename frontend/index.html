@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CrackLab — InfoSec Lab</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+  <!-- ── Disclaimer overlay ─────────────────────────────────────────────── -->
+  <div id="disclaimer-overlay" class="overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-badge">⚠ ETHICAL USE DISCLAIMER</span>
+        <h1>CrackLab <span class="version">v1.0</span></h1>
+      </div>
+      <div class="modal-body">
+        <p>This tool is built strictly for <strong>educational purposes</strong> as part of an
+        Information Security laboratory exercise.</p>
+        <ul>
+          <li>Only use against passwords or hashes you own or have <strong>explicit permission</strong> to test.</li>
+          <li>Do <strong>NOT</strong> use against real systems, accounts, or networks.</li>
+          <li>Simulated IP rotation and rate-limit bypass are <strong>demonstrations only</strong>.</li>
+        </ul>
+        <p class="disclaimer-footer">By continuing you confirm you understand and accept these terms.</p>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-accept" class="btn btn-primary">I Understand &amp; Accept</button>
+        <button id="btn-decline" class="btn btn-ghost">Decline</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Main app ────────────────────────────────────────────────────────── -->
+  <div id="app" class="hidden">
+
+    <!-- Header -->
+    <header>
+      <div class="banner-art">
+        <pre>
+   ██████ ██████   █████   ██████ ██   ██ ██       █████  ██████
+  ██      ██   ██ ██   ██ ██      ██  ██  ██      ██   ██ ██   ██
+  ██      ██████  ███████ ██      █████   ██      ███████ ██████
+  ██      ██   ██ ██   ██ ██      ██  ██  ██      ██   ██ ██   ██
+   ██████ ██   ██ ██   ██  ██████ ██   ██ ███████ ██   ██ ██████</pre>
+      </div>
+      <p class="tagline">Brute Force Attack Simulator &nbsp;|&nbsp; InfoSec Lab Mini Project &nbsp;|&nbsp; Educational Use Only</p>
+    </header>
+
+    <!-- ── Config section ─────────────────────────────────────────────────── -->
+    <section id="section-config" class="card">
+      <h2 class="section-title"><span class="icon">⚙</span> Attack Configuration</h2>
+
+      <div class="field-group">
+        <label>Attack Mode</label>
+        <div class="btn-group" id="mode-group">
+          <button class="btn-option active" data-value="bruteforce">Brute Force</button>
+          <button class="btn-option" data-value="dictionary">Dictionary</button>
+          <button class="btn-option" data-value="hybrid">Hybrid</button>
+          <button class="btn-option" data-value="stuffing">Credential Stuffing</button>
+        </div>
+        <p class="hint" id="mode-hint">Exhaustive character-by-character search through all combinations.</p>
+      </div>
+
+      <div class="field-group">
+        <label>Hash Algorithm</label>
+        <div class="btn-group" id="hash-group">
+          <button class="btn-option active" data-value="md5">MD5</button>
+          <button class="btn-option" data-value="sha1">SHA-1</button>
+          <button class="btn-option" data-value="sha256">SHA-256</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Stealth Mode <span class="badge badge-red">Rate-limit bypass simulation</span></label>
+        <div class="toggle-row">
+          <label class="toggle">
+            <input type="checkbox" id="stealth-toggle" />
+            <span class="slider"></span>
+          </label>
+          <span id="stealth-label" class="toggle-text">OFF — full speed attack</span>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="password-input">Target Password</label>
+        <input type="password" id="password-input" class="text-input"
+               placeholder="Enter password to crack (will be hashed immediately)" autocomplete="off" />
+        <div class="pw-meta" id="pw-meta"></div>
+      </div>
+
+      <button id="btn-start" class="btn btn-attack">
+        <span class="btn-icon">⚡</span> Launch Attack
+      </button>
+    </section>
+
+    <!-- ── Pre-attack analysis ─────────────────────────────────────────────── -->
+    <section id="section-preanalysis" class="card hidden">
+      <h2 class="section-title"><span class="icon">📊</span> Pre-Attack Analysis</h2>
+      <div id="preanalysis-grid" class="analysis-grid"></div>
+    </section>
+
+    <!-- ── Live progress ──────────────────────────────────────────────────── -->
+    <section id="section-progress" class="card hidden">
+      <h2 class="section-title">
+        <span class="icon">⚡</span> Live Attack Progress
+        <span class="pulse-dot"></span>
+      </h2>
+
+      <div class="progress-stats">
+        <div class="stat-box">
+          <div class="stat-value" id="stat-attempts">0</div>
+          <div class="stat-label">Attempts</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="stat-speed">0</div>
+          <div class="stat-label">Attempts / sec</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="stat-elapsed">00:00</div>
+          <div class="stat-label">Elapsed</div>
+        </div>
+      </div>
+
+      <div class="candidate-row">
+        <span class="candidate-label">Testing →</span>
+        <span id="stat-candidate" class="candidate-value">—</span>
+      </div>
+
+      <div id="stealth-row" class="stealth-bar hidden">
+        <span class="stealth-icon">🔴 STEALTH</span>
+        <span>IP: <code id="stat-ip">—</code></span>
+        <span>Pauses: <code id="stat-pauses">0</code></span>
+        <span>Rotations: <code id="stat-rotations">0</code></span>
+      </div>
+    </section>
+
+    <!-- ── Results ────────────────────────────────────────────────────────── -->
+    <section id="section-results" class="card hidden">
+      <h2 class="section-title"><span class="icon">🔓</span> Attack Result</h2>
+      <div id="result-banner"></div>
+      <div id="result-meta" class="result-meta-grid"></div>
+    </section>
+
+    <!-- ── Post analysis ──────────────────────────────────────────────────── -->
+    <section id="section-postanalysis" class="card hidden">
+      <h2 class="section-title"><span class="icon">🔬</span> Password Analysis</h2>
+      <div id="postanalysis-grid" class="analysis-grid"></div>
+
+      <div id="why-failed-box" class="why-box hidden">
+        <h3 class="why-title">Why It Failed</h3>
+        <ul id="why-list"></ul>
+      </div>
+
+      <div id="stronger-box" class="stronger-box hidden">
+        <h3 class="stronger-title">Stronger Alternative</h3>
+        <div id="stronger-value" class="stronger-value"></div>
+        <p class="stronger-hint">Estimated crack time with this tool: <strong>centuries</strong></p>
+      </div>
+    </section>
+
+    <!-- ── Export ─────────────────────────────────────────────────────────── -->
+    <section id="section-export" class="card hidden">
+      <button id="btn-export" class="btn btn-ghost">📄 Export Report (.txt)</button>
+      <button id="btn-restart" class="btn btn-ghost">↺ New Attack</button>
+      <span id="export-msg" class="export-msg"></span>
+    </section>
+
+  </div><!-- /app -->
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
