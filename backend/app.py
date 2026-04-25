@@ -72,7 +72,8 @@ def start_attack():
 
     pre_analysis = analyze_from_hash(target_hash, hash_type, pw_length)
 
-    mutation_engine = MutationEngine()
+    rockyou_path = os.path.join(os.path.dirname(__file__), "..", "rockyou.txt")
+    mutation_engine = MutationEngine(wordlist_path=rockyou_path)
     engine = AttackEngine(
         target_hash=target_hash,
         hash_type=hash_type,

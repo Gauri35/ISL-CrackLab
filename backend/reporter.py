@@ -2,7 +2,6 @@
 
 import os
 import time
-import random
 from datetime import datetime
 
 WHY_WEAK_CHECKS = [
@@ -16,17 +15,18 @@ WHY_WEAK_CHECKS = [
     ("Common year appended",          lambda p: any(str(y) in p for y in range(2018, 2026))),
 ]
 
-STRONGER_ALTERNATIVES = [
-    "Tr0ub4dor&3!",
-    "correct-horse-battery-staple",
-    "G7#mK!nP@2xLq",
-    "Purple$Monkey9!Dishwasher",
-    "xK2!vN@8mQz#",
-    "Winter2024!SecurePass",
-    "Bl4ck&Wh1te#2024",
-]
-
 STRENGTH_LABELS = ["VERY WEAK", "WEAK", "FAIR", "STRONG", "VERY STRONG"]
+
+
+def strength_from_crack_time(elapsed: float) -> tuple[int, str]:
+    """Derive strength score from actual observed crack time."""
+    if elapsed < 2:
+        return 0, "VERY WEAK"
+    if elapsed < 15:
+        return 1, "WEAK"
+    if elapsed < 120:
+        return 2, "FAIR"
+    return 2, "FAIR"   # still cracked, cap at FAIR regardless of time
 
 
 def build_report(result, pre_analysis: dict, post_analysis: dict | None,
@@ -34,9 +34,13 @@ def build_report(result, pre_analysis: dict, post_analysis: dict | None,
     """Return a structured report dict. No console output."""
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     why_failed = []
-    stronger = random.choice(STRONGER_ALTERNATIVES)
 
     if result.found and post_analysis:
+        # Override strength with score derived from actual crack time
+        score, label = strength_from_crack_time(result.elapsed)
+        post_analysis["strength_score"] = score
+        post_analysis["strength_label"] = label
+
         for desc, check in WHY_WEAK_CHECKS:
             try:
                 if check(result.password):
@@ -62,7 +66,6 @@ def build_report(result, pre_analysis: dict, post_analysis: dict | None,
         "pre_analysis": pre_analysis,
         "post_analysis": post_analysis,
         "why_failed": why_failed,
-        "stronger_alternative": stronger,
     }
 
 
@@ -110,13 +113,6 @@ def export_txt(report: dict, output_dir: str) -> str:
         ]
         for reason in r["why_failed"]:
             lines.append(f"  x {reason}")
-        lines += [
-            "",
-            "  STRONGER ALTERNATIVE",
-            "  " + "-" * 40,
-            f"  + {r['stronger_alternative']}",
-            "    (estimated crack time: centuries)",
-        ]
     else:
         lines += [
             "  Password not found in attack space.",

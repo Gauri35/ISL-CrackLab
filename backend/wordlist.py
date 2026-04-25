@@ -1,6 +1,7 @@
-"""wordlist.py — Wordlist Loader & Mutation Engine (unchanged logic)"""
+"""wordlist.py — Wordlist Loader & Mutation Engine"""
 
 import os
+import itertools
 from typing import Generator
 
 BUILTIN_WORDLIST = [
@@ -46,22 +47,21 @@ COMMON_PREFIXES = ["1", "12", "123", "my", "the", "i", "!", "@", "mr", "ms"]
 class MutationEngine:
     def __init__(self, wordlist_path: str = None):
         self.wordlist_path = wordlist_path
-        self._wordlist_cache = None
 
-    def load_wordlist(self) -> list[str]:
-        if self._wordlist_cache is not None:
-            return self._wordlist_cache
-        words = []
+    def load_wordlist(self) -> Generator[str, None, None]:
+        """Stream words from rockyou.txt (or fall back to built-in list).
+        Returns a generator so large files are never fully loaded into memory."""
         if self.wordlist_path and os.path.exists(self.wordlist_path):
             try:
                 with open(self.wordlist_path, "r", encoding="utf-8", errors="ignore") as f:
-                    words = [l.strip() for l in f if l.strip() and len(l.strip()) <= 20]
+                    for line in f:
+                        word = line.strip()
+                        if word and len(word) <= 20:
+                            yield word
+                return
             except Exception:
-                words = BUILTIN_WORDLIST
-        else:
-            words = BUILTIN_WORDLIST
-        self._wordlist_cache = words
-        return words
+                pass
+        yield from BUILTIN_WORDLIST
 
     def rule_original(self, word):        return [word]
     def rule_capitalize(self, word):      return [word.capitalize(), word.upper(), word.lower()]
@@ -119,13 +119,13 @@ class MutationEngine:
         yield from self.load_wordlist()
 
     def get_top_passwords_for_stuffing(self, count: int = 50) -> list[str]:
-        base = self.load_wordlist()[:count]
+        base = list(itertools.islice(self.load_wordlist(), count))
         result = []
         for w in base:
             result += [w, w.capitalize(), w + "1", w + "123"]
         return list(dict.fromkeys(result))[:count * 2]
 
     def count_mutations(self) -> int:
-        sample = self.load_wordlist()[:10]
+        sample = list(itertools.islice(self.load_wordlist(), 10))
         avg = sum(len(self.mutate(w)) for w in sample) / max(len(sample), 1)
-        return int(avg * len(self.load_wordlist()))
+        return int(avg * 14_000_000)  # approximate rockyou.txt size

@@ -4,18 +4,6 @@ import math
 import time
 import hashlib
 
-try:
-    from zxcvbn import zxcvbn
-    ZXCVBN_AVAILABLE = True
-except ImportError:
-    ZXCVBN_AVAILABLE = False
-
-BENCHMARK_HASHES_PER_SEC = {
-    "md5":    10_000_000,
-    "sha1":    8_000_000,
-    "sha256":  3_000_000,
-}
-
 STRENGTH_LABELS = ["VERY WEAK", "WEAK", "FAIR", "STRONG", "VERY STRONG"]
 
 
@@ -40,18 +28,6 @@ def calculate_entropy(length: int, charset_size: int) -> float:
     return length * math.log2(charset_size)
 
 
-def estimate_crack_time(entropy_bits: float, hash_type: str) -> str:
-    hps = BENCHMARK_HASHES_PER_SEC.get(hash_type, 5_000_000)
-    seconds = (2 ** entropy_bits) / hps
-    if seconds < 1:           return "< 1 second"
-    if seconds < 60:          return f"~{int(seconds)} seconds"
-    if seconds < 3600:        return f"~{int(seconds/60)} minutes"
-    if seconds < 86400:       return f"~{int(seconds/3600)} hours"
-    if seconds < 31_536_000:  return f"~{int(seconds/86400)} days"
-    if seconds < 31_536_000 * 100: return f"~{int(seconds/31_536_000)} years"
-    return "centuries"
-
-
 def benchmark_speed(hash_type: str) -> int:
     test = b"benchmark_test_string"
     count, start = 0, time.time()
@@ -67,7 +43,6 @@ def analyze_from_hash(target_hash: str, hash_type: str, length_hint: int = 8) ->
     """Pre-attack analysis — only the hash is known."""
     actual_hps = benchmark_speed(hash_type)
     entropy = calculate_entropy(length_hint, 72)
-    crack_time = estimate_crack_time(entropy, hash_type)
     score = min(4, max(0, int(entropy / 15)))
 
     return {
@@ -77,11 +52,9 @@ def analyze_from_hash(target_hash: str, hash_type: str, length_hint: int = 8) ->
         "charset_desc": "mixed (estimated)",
         "charset_size": 72,
         "entropy_bits": round(entropy, 2),
-        "estimated_crack_time": crack_time,
         "strength_score": score,
         "strength_label": STRENGTH_LABELS[score],
         "actual_hps": actual_hps,
-        "feedback": "Analysis based on entropy estimation (hash-only mode)",
     }
 
 
@@ -91,17 +64,6 @@ def analyze_plaintext(password: str, hash_type: str) -> dict:
     length = len(password)
     entropy = calculate_entropy(length, charset_size)
     actual_hps = benchmark_speed(hash_type)
-    crack_time = estimate_crack_time(entropy, hash_type)
-
-    if ZXCVBN_AVAILABLE:
-        result = zxcvbn(password)
-        score = result["score"]
-        suggestions = result["feedback"].get("suggestions", [])
-        warning = result["feedback"].get("warning", "")
-        feedback = warning or (suggestions[0] if suggestions else "No suggestions.")
-    else:
-        score = min(4, max(0, int(entropy / 15)))
-        feedback = "zxcvbn not available — score estimated from entropy."
 
     return {
         "password": password,
@@ -110,9 +72,7 @@ def analyze_plaintext(password: str, hash_type: str) -> dict:
         "charset_desc": charset_desc,
         "charset_size": charset_size,
         "entropy_bits": round(entropy, 2),
-        "estimated_crack_time": crack_time,
-        "strength_score": score,
-        "strength_label": STRENGTH_LABELS[score],
+        "strength_score": -1,   # placeholder; overridden by reporter using actual crack time
+        "strength_label": "",
         "actual_hps": actual_hps,
-        "feedback": feedback,
     }

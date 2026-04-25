@@ -128,16 +128,13 @@ async function startAttack() {
 }
 
 function showPreAnalysis(a) {
-  const score = a.strength_score;
   renderAnalysisGrid($("preanalysis-grid"), [
     { label: "Hash Algorithm",      value: a.hash_type.toUpperCase() },
     { label: "Target Hash",         value: a.hash.slice(0, 20) + "…" },
     { label: "Est. Length",         value: a.length_hint + " chars" },
     { label: "Charset",             value: a.charset_desc },
     { label: "Entropy",             value: a.entropy_bits + " bits" },
-    { label: "Est. Crack Time",     value: a.estimated_crack_time },
     { label: "Machine Speed",       value: fmtNum(a.actual_hps) + " h/s" },
-    { label: "Strength (Est.)",     value: a.strength_label, cls: strengthClass(score) },
   ]);
   show($("section-preanalysis"));
 }
@@ -229,13 +226,11 @@ function showPostAnalysis(report) {
   const score = a.strength_score;
 
   renderAnalysisGrid($("postanalysis-grid"), [
-    { label: "Password",        value: esc(a.password) },
-    { label: "Length",          value: a.length + " chars" },
-    { label: "Charset",         value: a.charset_desc },
-    { label: "Entropy",         value: a.entropy_bits + " bits" },
-    { label: "Strength",        value: a.strength_label, cls: strengthClass(score) },
-    { label: "Est. Crack Time", value: a.estimated_crack_time },
-    { label: "Feedback",        value: esc(a.feedback) },
+    { label: "Password",   value: esc(a.password) },
+    { label: "Length",     value: a.length + " chars" },
+    { label: "Charset",    value: a.charset_desc },
+    { label: "Entropy",    value: a.entropy_bits + " bits" },
+    { label: "Strength",   value: a.strength_label, cls: strengthClass(score) },
   ]);
 
   // Why it failed
@@ -243,12 +238,6 @@ function showPostAnalysis(report) {
     const list = $("why-list");
     list.innerHTML = report.why_failed.map(r => `<li>${esc(r)}</li>`).join("");
     $("why-failed-box").classList.remove("hidden");
-  }
-
-  // Stronger alternative
-  if (report.stronger_alternative) {
-    $("stronger-value").textContent = report.stronger_alternative;
-    $("stronger-box").classList.remove("hidden");
   }
 
   show($("section-postanalysis"));
